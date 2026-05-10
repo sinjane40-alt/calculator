@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zepbound Protein Calculator • USA 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', system-ui, sans-serif; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { background: #09090b; }
+
+        /* ── Inputs ── */
+        .app-input {
+            width: 100%;
+            height: 48px;
+            border: 1.5px solid #3f3f46;
+            border-radius: 14px;
+            padding: 0 14px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #e4e4e7;
+            background: #18181b;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .app-input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16,185,129,0.15);
+        }
+        .app-input.error {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239,68,68,0.12);
+        }
+        select.app-input {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 36px;
+            cursor: pointer;
+        }
+        option { background: #18181b; color: #e4e4e7; }
+
+        /* ── Range Slider ── */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 9999px;
+            background: #3f3f46;
+            outline: none;
+            cursor: pointer;
+            width: 100%;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 3px solid #09090b;
+            box-shadow: 0 0 0 2px #10b981;
+            cursor: pointer;
+            transition: box-shadow 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            box-shadow: 0 0 0 5px rgba(16,185,129,0.25);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 3px solid #09090b;
+            box-shadow: 0 0 0 2px #10b981;
+        }
+
+        /* ── Custom Checkbox ── */
+        .check-wrap { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+        .check-wrap input[type="checkbox"] { display: none; }
+        .check-box {
+            width: 20px; height: 20px; min-width: 20px;
+            border: 2px solid #52525b;
+            border-radius: 6px;
+            background: #18181b;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s;
+        }
+        .check-wrap input:checked + .check-box {
+            background: #10b981; border-color: #10b981;
+        }
+        .check-tick {
+            width: 10px; height: 10px;
+            fill: none; stroke: #fff;
+            stroke-width: 2.5;
+            stroke-linecap: round; stroke-linejoin: round;
+            opacity: 0; transform: scale(0.5);
+            transition: all 0.15s;
+        }
+        .check-wrap input:checked + .check-box .check-tick {
+            opacity: 1; transform: scale(1);
+        }
+
+        /* ── Card ── */
+        .card {
+            background: #18181b;
+            border-radius: 22px;
+            border: 1px solid #27272a;
+        }
+
+        /* ── Animations ── */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .slide-up { animation: slideUp 0.45s cubic-bezier(0.22,1,0.36,1) both; }
+
+        @keyframes pulseDot {
+            0%,100% { opacity:1; transform:scale(1); }
+            50%      { opacity:.5; transform:scale(1.5); }
+        }
+        .pulse-dot { animation: pulseDot 2s infinite; }
+
+        /* ── Progress bar ── */
+        .prog-track { height: 8px; background: #3f3f46; border-radius: 9999px; overflow: hidden; }
+        .prog-fill  { height: 100%; border-radius: 9999px; transition: width 0.8s cubic-bezier(0.22,1,0.36,1); }
+
+        /* ── Stat card ── */
+        .stat-card { background: #27272a; border-radius: 16px; padding: 14px 16px; }
+
+        /* ── Chart container ── */
+        .chart-box { position: relative; width: 100%; }
+
+        /* ── Error msg ── */
+        .err-msg { color: #ef4444; font-size: 12px; font-weight: 500; margin-top: 4px; display: none; }
+        .err-msg.show { display: block; }
+
+        /* ── Meal chip ── */
+        .meal-chip {
+            padding: 5px 13px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1.5px solid #3f3f46;
+            color: #a1a1aa;
+            background: #27272a;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .meal-chip.active {
+            background: #10b981; border-color: #10b981; color: #fff;
+        }
+
+        /* ── Social buttons ── */
+        .social-btn {
+            display: flex; align-items: center; gap: 6px;
+            padding: 8px 14px;
+            border-radius: 12px;
+            border: 1.5px solid #3f3f46;
+            background: #18181b;
+            font-size: 12px; font-weight: 600;
+            color: #a1a1aa;
+            cursor: pointer;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .social-btn:hover { background: #27272a; }
+        .social-btn.liked    { border-color: #10b981; color: #10b981; background: #052e16; }
+        .social-btn.disliked { border-color: #ef4444; color: #ef4444; background: #450a0a; }
+
+        /* ── Button ── */
+        .btn-calc:active { transform: scale(0.98); }
+
+        /* ── Print ── */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; color: #000 !important; }
+            .card { border: 1px solid #ccc !important; }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen">
+<div class="max-w-2xl mx-auto px-3 py-5 sm:px-5 sm:py-8">
+
+    <!-- ══════════ HEADER ══════════ -->
+    <div class="mb-6">
+        <div class="flex items-center gap-3 mb-2">
+            <div class="w-9 h-9 bg-emerald-500 rounded-xl flex items-center justify-center text-lg flex-shrink-0">💪</div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold text-zinc-100 tracking-tight leading-tight">
+                    Zepbound Protein Calculator
+                </h1>
+                <p class="text-emerald-400 text-xs font-medium">
+                    Muscle-preserving protein targets for tirzepatide users • USA 2026
+                </p>
+            </div>
+        </div>
+
+        <!-- Social buttons — wrap on mobile -->
+        <div class="flex flex-wrap gap-2 mt-3 no-print">
+            <button id="likeBtn" onclick="toggleLike()"
+                    class="social-btn">
+                <span>👍</span>
+                <span id="likeCount">142</span>
+            </button>
+            <button id="dislikeBtn" onclick="toggleDislike()"
+                    class="social-btn">
+                <span>👎</span>
+                <span id="dislikeCount">3</span>
+            </button>
+            <button onclick="shareCalc()"
+                    class="social-btn">
+                <span>🔗</span>
+                <span>Share</span>
+            </button>
+            <button onclick="openEmbed()"
+                    class="social-btn">
+                <span>📋</span>
+                <span>Embed</span>
+            </button>
+            <div class="ml-auto flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full pulse-dot inline-block"></span>
+                <span class="text-[11px] text-zinc-600 font-medium">v2.2 • Independent Tool</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════ FORM CARD ══════════ -->
+    <div class="card p-4 sm:p-6 mb-6 no-print">
+        <div class="flex items-center justify-between mb-5">
+            <h2 class="text-sm font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-2">
+                <span class="w-6 h-6 bg-emerald-900/60 text-emerald-400 rounded-lg flex items-center justify-center text-xs font-bold">1</span>
+                Your Details
+            </h2>
+            <button onclick="resetForm()"
+                    class="text-xs font-semibold px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-xl transition-colors text-zinc-400">
+                ↺ Reset
+            </button>
+        </div>
+
+        <div class="space-y-4">
+
+            <!-- Weight — flex, not 3-col grid -->
+            <div>
+                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">
+                    Current Weight
+                </label>
+                <div class="flex gap-3">
+                    <input type="number" id="weight" value="180" min="50" max="700" step="1"
+                           class="app-input flex-1">
+                    <select id="weightUnit" class="app-input" style="width:110px; flex-shrink:0;"
+                            onchange="updateWeightPlaceholder()">
+                        <option value="lb" selected>lb (USA)</option>
+                        <option value="kg">kg</option>
+                    </select>
+                </div>
+                <p class="err-msg" id="err-weight">Enter a valid weight (50–700 lb or 23–320 kg).</p>
+            </div>
+
+            <!-- Height — flex -->
+            <div>
+                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">
+                    Height
+                </label>
+                <div class="flex gap-3">
+                    <input type="number" id="height" value="70" min="36" max="96" step="1"
+                           class="app-input flex-1">
+                    <select id="heightUnit" class="app-input" style="width:110px; flex-shrink:0;">
+                        <option value="in" selected>in (USA)</option>
+                        <option value="cm">cm</option>
+                    </select>
+                </div>
+                <p class="err-msg" id="err-height">Enter a valid height.</p>
+            </div>
+
+            <!-- Gender + Dose — stack on mobile -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Biological Sex</label>
+                    <select id="gender" class="app-input">
+                        <option value="male">Male</option>
+                        <option value="female" selected>Female</option>
+                    </select>
+                    <p class="text-[10px] text-zinc-600 mt-1">Used for Boer LBM formula</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Zepbound Dose / Week</label>
+                    <select id="dose" class="app-input" onchange="onDoseChange()">
+                        <option value="2.5">2.5 mg (starter)</option>
+                        <option value="5" selected>5 mg</option>
+                        <option value="7.5">7.5 mg</option>
+                        <option value="10">10 mg</option>
+                        <option value="12.5">12.5 mg</option>
+                        <option value="15">15 mg (max)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Dose info bar -->
+            <div id="doseInfo"
+                 class="text-[11px] font-medium px-3 py-2 rounded-xl bg-zinc-800 text-zinc-400 border border-zinc-700">
+                💊 5mg: Standard starting dose. Focus on daily protein consistency and strength training.
+            </div>
+
+            <!-- Goal -->
+            <div>
+                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Primary Goal</label>
+                <select id="goal" class="app-input" onchange="onGoalChange()">
+                    <option value="1.2">Maintain — lightly active (1.2 g/kg)</option>
+                    <option value="1.6" selected>Lose weight — lightly active (1.6 g/kg)</option>
+                    <option value="1.8">Lose weight — active, Zepbound 5mg+ (1.8 g/kg)</option>
+                    <option value="2.0">Build muscle / heavy lifting (2.0 g/kg)</option>
+                </select>
+                <div id="goalInfo"
+                     class="mt-2 text-[11px] text-zinc-500 bg-zinc-800 rounded-xl px-3 py-2 border border-zinc-700">
+                    🔵 Losing weight while lightly active: prioritise protein to prevent muscle loss on Zepbound.
+                </div>
+            </div>
+
+            <!-- Protein Boost Slider -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-bold text-zinc-400 uppercase tracking-widest">
+                        Protein Boost Multiplier
+                    </label>
+                    <span id="sliderValue" class="text-base font-bold text-emerald-400 font-mono">1.00×</span>
+                </div>
+                <input type="range" id="slider" min="0.9" max="1.2" step="0.05" value="1.0"
+                       oninput="onSliderInput(this.value)">
+                <div class="flex justify-between text-[10px] text-zinc-600 mt-1 font-medium">
+                    <span>0.9× lean cut</span>
+                    <span>1.0× standard</span>
+                    <span>1.2× aggressive</span>
+                </div>
+            </div>
+
+            <!-- Meals per day -->
+            <div>
+                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Meals Per Day</label>
+                <div class="flex flex-wrap gap-2" id="mealChips">
+                    <button type="button" onclick="setMeals(3)" class="meal-chip" data-meals="3">3 meals</button>
+                    <button type="button" onclick="setMeals(4)" class="meal-chip active" data-meals="4">4 meals</button>
+                    <button type="button" onclick="setMeals(5)" class="meal-chip" data-meals="5">5 meals</button>
+                    <button type="button" onclick="setMeals(6)" class="meal-chip" data-meals="6">6 meals</button>
+                </div>
+                <p class="text-[10px] text-zinc-600 mt-1.5">Zepbound reduces appetite — smaller, more frequent meals help</p>
+            </div>
+
+            <!-- LBM Checkbox -->
+            <div>
+                <label class="check-wrap" onclick="toggleLBM()">
+                    <input type="checkbox" id="lbm">
+                    <div class="check-box">
+                        <svg class="check-tick" viewBox="0 0 10 8"><polyline points="1,4 4,7 9,1"/></svg>
+                    </div>
+                    <span class="text-sm text-zinc-300 font-medium">
+                        Use Lean Body Mass (Boer formula — recommended)
+                    </span>
+                </label>
+                <p class="text-[10px] text-zinc-600 mt-1.5 ml-7">
+                    Excludes fat mass for more precise protein targets — especially useful if overweight
+                </p>
+            </div>
+
+            <!-- Calculate button -->
+            <button onclick="calculateProtein()" id="calcBtn"
+                    class="btn-calc w-full bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all text-white font-bold text-sm sm:text-base py-4 rounded-2xl flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-900/50 mt-2">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01M4 19h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+                CALCULATE MY PROTEIN TARGET
+            </button>
+
+            <p class="text-center text-[11px] text-zinc-600 mt-1">
+                Based on Boer LBM formula + 2026 ISSN protein guidelines
+            </p>
+        </div>
+    </div>
+
+    <!-- ══════════ RESULTS ══════════ -->
+    <div id="resultsSection" class="hidden">
+        <div class="card p-4 sm:p-6 border border-emerald-500/20 slide-up">
+
+            <!-- Results header -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="w-6 h-6 bg-emerald-900/60 text-emerald-400 rounded-lg flex items-center justify-center text-xs font-bold">2</span>
+                        <h2 class="text-base font-bold text-zinc-200">Your Daily Protein Target</h2>
+                    </div>
+                    <p class="text-xs text-zinc-500 ml-8">Personalised for Zepbound users • 2026 ISSN guidelines</p>
+                </div>
+                <div id="urgencyBadge"
+                     class="self-start sm:self-auto text-xs font-bold px-3 py-1.5 rounded-full border">
+                </div>
+            </div>
+
+            <!-- MAIN NUMBER — big, responsive -->
+            <div class="text-center py-6 sm:py-8 bg-gradient-to-br from-emerald-950/60 to-zinc-900 rounded-2xl mb-5 border border-emerald-500/10">
+                <p class="text-xs font-bold text-emerald-500 uppercase tracking-widest mb-2">Daily Protein Target</p>
+                <div class="flex items-baseline justify-center gap-2">
+                    <span id="dailyGrams"
+                          class="text-6xl sm:text-8xl font-bold text-emerald-400 font-mono leading-none">—</span>
+                    <span class="text-xl sm:text-2xl text-zinc-500 font-medium">g / day</span>
+                </div>
+                <p id="perKgLabel" class="text-xs text-zinc-500 mt-2">— g/kg body mass</p>
+
+                <!-- Range -->
+                <div class="flex justify-center gap-5 mt-4">
+                    <div class="text-center">
+                        <p class="text-[10px] font-semibold text-zinc-500 uppercase">Min (0.8 RDA)</p>
+                        <p id="rangeMin" class="text-sm font-bold text-zinc-400 font-mono">—</p>
+                    </div>
+                    <div class="w-px bg-zinc-700"></div>
+                    <div class="text-center">
+                        <p class="text-[10px] font-semibold text-emerald-500 uppercase">Your Target</p>
+                        <p id="rangeTarget" class="text-sm font-bold text-emerald-400 font-mono">—</p>
+                    </div>
+                    <div class="w-px bg-zinc-700"></div>
+                    <div class="text-center">
+                        <p class="text-[10px] font-semibold text-zinc-500 uppercase">Max (2.2 g/kg)</p>
+                        <p id="rangeMax" class="text-sm font-bold text-zinc-400 font-mono">—</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STAT CARDS — 2 col on mobile, 4 on sm+ -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                <div class="stat-card">
+                    <p class="text-[10px] font-semibold text-zinc-500 uppercase mb-1">Per Meal</p>
+                    <p id="perMealStat" class="text-xl font-bold text-zinc-100 font-mono">—</p>
+                    <p id="perMealLabel" class="text-[10px] text-zinc-500 mt-0.5">— meals/day</p>
+                </div>
+                <div class="stat-card">
+                    <p class="text-[10px] font-semibold text-zinc-500 uppercase mb-1">Body Mass</p>
+                    <p id="bodyMassStat" class="text-xl font-bold text-zinc-100 font-mono">—</p>
+                    <p id="bodyMassType" class="text-[10px] text-zinc-500 mt-0.5">—</p>
+                </div>
+                <div class="stat-card">
+                    <p class="text-[10px] font-semibold text-zinc-500 uppercase mb-1">Above RDA</p>
+                    <p id="vsRDAStat" class="text-xl font-bold text-emerald-400 font-mono">—</p>
+                    <p class="text-[10px] text-zinc-500 mt-0.5">more than minimum</p>
+                </div>
+                <div class="stat-card border border-emerald-500/20">
+                    <p class="text-[10px] font-semibold text-emerald-500 uppercase mb-1">Dose Alert</p>
+                    <p id="doseAlert" class="text-xs font-semibold text-emerald-400 leading-snug">—</p>
+                </div>
+            </div>
+
+            <!-- MEAL DISTRIBUTION BARS -->
+            <div class="mb-6">
+                <p class="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-3">Meal Distribution</p>
+                <div class="space-y-3" id="mealBarsContainer"></div>
+            </div>
+
+            <!-- CHARTS — side by side on sm+, stacked on mobile -->
+            <div class="mb-6">
+                <p class="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-4">Visual Analysis</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <p class="text-[11px] text-zinc-500 text-center uppercase font-semibold mb-2">Protein Per Meal</p>
+                        <div class="chart-box" style="height:180px;">
+                            <canvas id="mealChart"></canvas>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-zinc-500 text-center uppercase font-semibold mb-2">Your Target vs Benchmarks</p>
+                        <div class="chart-box" style="height:180px;">
+                            <canvas id="comparisonChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LBM INFO (shown only when LBM checked) -->
+            <div id="lbmCard" class="hidden mb-5 bg-zinc-800 rounded-2xl p-4 border border-zinc-700">
+                <p class="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">Lean Body Mass Breakdown</p>
+                <div class="grid grid-cols-3 gap-3 text-xs">
+                    <div>
+                        <p class="text-zinc-500">Total Weight</p>
+                        <p id="lbmTotal" class="font-bold text-zinc-200 text-sm">—</p>
+                    </div>
+                    <div>
+                        <p class="text-zinc-500">Lean Mass</p>
+                        <p id="lbmValue" class="font-bold text-emerald-400 text-sm">—</p>
+                    </div>
+                    <div>
+                        <p class="text-zinc-500">Formula</p>
+                        <p class="font-bold text-zinc-200 text-sm">Boer 1984</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FOOD GUIDE -->
+            <div class="mb-5 bg-zinc-800 rounded-2xl p-4">
+                <p class="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">Top Protein Sources for Zepbound Users</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div class="flex items-center gap-2 text-xs">
+                        <span>🍗</span>
+                        <div><p class="text-zinc-200 font-semibold">Chicken breast</p><p class="text-zinc-500">31g per 100g</p></div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span>🥚</span>
+                        <div><p class="text-zinc-200 font-semibold">Egg whites</p><p class="text-zinc-500">11g per 100g</p></div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span>🐟</span>
+                        <div><p class="text-zinc-200 font-semibold">Tuna (canned)</p><p class="text-zinc-500">26g per 100g</p></div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span>🥛</span>
+                        <div><p class="text-zinc-200 font-semibold">Greek yogurt</p><p class="text-zinc-500">10g per 100g</p></div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span>🫘</span>
+                        <div><p class="text-zinc-200 font-semibold">Cottage cheese</p><p class="text-zinc-500">11g per 100g</p></div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span>🥩</span>
+                        <div><p class="text-zinc-200 font-semibold">Lean beef</p><p class="text-zinc-500">26g per 100g</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRO TIPS -->
+            <div class="bg-emerald-950/40 border border-emerald-500/20 rounded-2xl p-4 mb-5">
+                <p class="text-xs font-bold text-emerald-400 mb-2">💡 Personalised Zepbound Tips</p>
+                <ul class="space-y-1.5 text-xs text-zinc-400" id="tipsList"></ul>
+            </div>
+
+            <!-- DISCLAIMER -->
+            <div class="bg-amber-950/30 border border-amber-500/20 rounded-2xl p-4">
+                <p class="text-xs font-bold text-amber-400 mb-1">⚠️ Medical Disclaimer</p>
+                <p class="text-[11px] text-amber-700 leading-relaxed">
+                    Informational purposes only — <strong class="text-amber-500">not medical advice</strong>. Consult your prescribing physician or registered dietitian before adjusting protein intake on Zepbound. <strong class="text-amber-500">Zepbound® is a registered trademark of Eli Lilly and Company.</strong> This is an independent tool.
+                </p>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3 mt-5 no-print">
+            <button onclick="copyResults()" id="copyBtn"
+                    class="flex-1 flex items-center justify-center gap-2 py-3.5 bg-zinc-900 hover:bg-emerald-900/30 border border-emerald-500/30 hover:border-emerald-400 text-emerald-400 font-semibold text-sm rounded-2xl transition-all">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                Copy Results
+            </button>
+            <button onclick="window.print()"
+                    class="flex-1 flex items-center justify-center gap-2 py-3.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 font-semibold text-sm rounded-2xl transition-all">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                </svg>
+                Print / PDF
+            </button>
+            <button onclick="resetForm()"
+                    class="flex-1 flex items-center justify-center gap-2 py-3.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-500 font-semibold text-sm rounded-2xl transition-all">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.058 11M20 20v-5h-.581m-15.357-2A8.001 8.001 0 0019.942 13"/>
+                </svg>
+                Recalculate
+            </button>
+        </div>
+    </div>
+
+    <p class="text-center text-[11px] text-zinc-700 mt-8 pb-4">
+        Zepbound Protein Calculator • USA 2026 • ISSN Guidelines • Independent Tool
+    </p>
+</div>
+
+<!-- ══════════ EMBED MODAL ══════════ -->
+<div id="embedModal"
+     class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 no-print"
+     onclick="if(event.target===this) closeEmbed()">
+    <div class="card max-w-lg w-full p-5 sm:p-6" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-zinc-200">Embed This Calculator</h3>
+            <button onclick="closeEmbed()"
+                    class="text-zinc-500 hover:text-zinc-300 text-xl leading-none px-2">✕</button>
+        </div>
+        <p class="text-xs text-zinc-500 mb-3">Paste this into your website's HTML:</p>
+        <pre id="embedCode"
+             class="bg-zinc-950 border border-zinc-800 p-4 rounded-xl text-xs overflow-x-auto text-emerald-400 font-mono mb-4 whitespace-pre-wrap break-all"></pre>
+        <div class="flex gap-3">
+            <button onclick="copyEmbed()" id="copyEmbedBtn"
+                    class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-xl text-sm transition-all">
+                Copy Code
+            </button>
+            <button onclick="closeEmbed()"
+                    class="flex-1 border border-zinc-600 hover:border-zinc-500 font-semibold py-3 rounded-xl text-sm transition-all text-zinc-300">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ SCRIPT ═══════════════ -->
+<script>
+/* ─── State ────────────────────────────────────── */
+let mealInst   = null;
+let compInst   = null;
+let mealsPerDay = 4;
+let lastResult  = null;
+let liked       = false;
+let disliked    = false;
+let likeCount   = 142;
+let dislikeCount = 3;
+
+/* ─── Data ─────────────────────────────────────── */
+const GOAL_INFO = {
+    '1.2': '🟢 Maintenance: preserve muscle, stay lightly active. 1.2 g/kg is the general minimum.',
+    '1.6': '🔵 Losing weight, lightly active: prioritise protein to prevent muscle loss on Zepbound.',
+    '1.8': '🟠 Active on Zepbound 5mg+: higher protein offsets increased muscle-loss risk at higher doses.',
+    '2.0': '🔴 Heavy lifting / body recomp: 2.0 g/kg supports muscle growth alongside fat loss on Zepbound.',
+};
+
+const DOSE_INFO = {
+    '2.5':  '💊 2.5mg starter: focus on strength training and hitting daily protein targets.',
+    '5':    '💊 5mg: standard dose. Consistent daily protein intake is the most important habit.',
+    '7.5':  '⚠️ 7.5mg: muscle-loss risk increases. Aim for upper end of your protein range.',
+    '10':   '🚨 10mg: appetite significantly reduced. Use protein shakes to hit your target if needed.',
+    '12.5': '🚨 12.5mg: high appetite suppression. Protein shakes may be essential.',
+    '15':   '🚨 15mg max dose: critical to maintain protein intake. Consider consulting a dietitian.',
+};
+
+const DOSE_ALERTS = {
+    '2.5':'Low dose — maintain training.','5':'Stay consistent daily.',
+    '7.5':'Muscle risk ↑ — hit target.','10':'Use shakes if needed.',
+    '12.5':'Shakes likely essential.','15':'See a dietitian.'
+};
+
+const URGENCY = {
+    '2.5':{ text:'Standard',     cls:'bg-emerald-900/50 text-emerald-400 border-emerald-500/30' },
+    '5':  { text:'Standard',     cls:'bg-emerald-900/50 text-emerald-400 border-emerald-500/30' },
+    '7.5':{ text:'Important',    cls:'bg-amber-900/50 text-amber-400 border-amber-500/30' },
+    '10': { text:'High Priority',cls:'bg-orange-900/50 text-orange-400 border-orange-500/30' },
+    '12.5':{ text:'Critical',    cls:'bg-red-900/50 text-red-400 border-red-500/30' },
+    '15': { text:'Critical',     cls:'bg-red-900/50 text-red-400 border-red-500/30' },
+};
+
+const MEAL_LABELS = ['Breakfast','Lunch','Snack','Dinner','Evening Snack','Late Meal'];
+const MEAL_COLORS = ['#10b981','#34d399','#6ee7b7','#059669','#047857','#065f46'];
+
+/* ─── Handlers ─────────────────────────────────── */
+function onGoalChange() {
+    const g = document.getElementById('goal').value;
+    document.getElementById('goalInfo').textContent = GOAL_INFO[g] || '';
+    triggerAuto();
+}
+
+function onDoseChange() {
+    const d = document.getElementById('dose').value;
+    document.getElementById('doseInfo').textContent = DOSE_INFO[d] || '';
+    triggerAuto();
+}
+
+function onSliderInput(val) {
+    document.getElementById('sliderValue').textContent = parseFloat(val).toFixed(2) + '×';
+    triggerAuto();
+}
+
+function toggleLBM() {
+    const cb = document.getElementById('lbm');
+    cb.checked = !cb.checked;
+    triggerAuto();
+}
+
+function updateWeightPlaceholder() { triggerAuto(); }
+
+/* ─── Meals per day ─────────────────────────────── */
+function setMeals(n) {
+    mealsPerDay = n;
+    document.querySelectorAll('.meal-chip').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.meals) === n);
+    });
+    triggerAuto();
+}
+
+/* ─── Auto-recalc ───────────────────────────────── */
+let autoTimer = null;
+function triggerAuto() {
+    if (document.getElementById('resultsSection').classList.contains('hidden')) return;
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(calculateProtein, 400);
+}
+
+/* ─── Validation ────────────────────────────────── */
+function validate(weightKg, heightCm) {
+    let ok = true;
+    const ew = document.getElementById('err-weight');
+    const eh = document.getElementById('err-height');
+
+    if (!weightKg || weightKg < 20 || weightKg > 320) {
+        document.getElementById('weight').classList.add('error');
+        ew.classList.add('show'); ok = false;
+    } else {
+        document.getElementById('weight').classList.remove('error');
+        ew.classList.remove('show');
+    }
+    if (!heightCm || heightCm < 90 || heightCm > 245) {
+        document.getElementById('height').classList.add('error');
+        eh.classList.add('show'); ok = false;
+    } else {
+        document.getElementById('height').classList.remove('error');
+        eh.classList.remove('show');
+    }
+    return ok;
+}
+
+/* ─── MAIN CALC ─────────────────────────────────── */
+function calculateProtein() {
+    const weight     = parseFloat(document.getElementById('weight').value) || 0;
+    const weightUnit = document.getElementById('weightUnit').value;
+    const height     = parseFloat(document.getElementById('height').value) || 0;
+    const heightUnit = document.getElementById('heightUnit').value;
+    const gender     = document.getElementById('gender').value;
+    const goalFactor = parseFloat(document.getElementById('goal').value);
+    const dose       = document.getElementById('dose').value;
+    const multiplier = parseFloat(document.getElementById('slider').value);
+    const useLBM     = document.getElementById('lbm').checked;
+
+    /* Convert */
+    const weightKg = weightUnit === 'lb' ? weight / 2.20462 : weight;
+    const heightCm = heightUnit === 'in' ? height * 2.54 : height;
+
+    if (!validate(weightKg, heightCm)) return;
+
+    /* LBM */
+    let bodyMassKg = weightKg;
+    let lbmKg = null;
+    if (useLBM) {
+        lbmKg = gender === 'male'
+            ? 0.407 * weightKg + 0.267 * heightCm - 19.2
+            : 0.252 * weightKg + 0.473 * heightCm - 48.3;
+        lbmKg      = Math.max(lbmKg, weightKg * 0.60);
+        bodyMassKg = lbmKg;
+    }
+
+    /* Protein targets */
+    const daily  = Math.round(bodyMassKg * goalFactor * multiplier);
+    const perMeal = Math.round(daily / mealsPerDay);
+    const rdaMin  = Math.round(weightKg * 0.8);   // always uses total weight
+    const rdaMax  = Math.round(bodyMassKg * 2.2);
+    const vsRDA   = Math.round(((daily - rdaMin) / rdaMin) * 100);
+
+    /* ── DOM updates ── */
+    document.getElementById('dailyGrams').textContent    = daily;
+    document.getElementById('perKgLabel').textContent    =
+        (daily / bodyMassKg).toFixed(1) + ' g/kg ' + (useLBM ? 'LBM' : 'body weight');
+    document.getElementById('rangeMin').textContent      = rdaMin + 'g';
+    document.getElementById('rangeTarget').textContent   = daily + 'g';
+    document.getElementById('rangeMax').textContent      = rdaMax + 'g';
+
+    /* Stat cards */
+    document.getElementById('perMealStat').textContent   = perMeal + 'g';
+    document.getElementById('perMealLabel').textContent  = mealsPerDay + ' meals/day';
+    document.getElementById('bodyMassStat').textContent  = Math.round(bodyMassKg) + ' kg';
+    document.getElementById('bodyMassType').textContent  = useLBM ? 'Lean Body Mass' : 'Total weight';
+    document.getElementById('vsRDAStat').textContent     = '+' + vsRDA + '%';
+    document.getElementById('doseAlert').textContent     = DOSE_ALERTS[dose] || '';
+
+    /* Urgency badge */
+    const urg = URGENCY[dose] || URGENCY['5'];
+    const badge = document.getElementById('urgencyBadge');
+    badge.textContent = urg.text;
+    badge.className   = `self-start sm:self-auto text-xs font-bold px-3 py-1.5 rounded-full border ${urg.cls}`;
+
+    /* Meal bars */
+    document.getElementById('mealBarsContainer').innerHTML =
+        Array.from({length: mealsPerDay}, (_, i) => `
+            <div>
+                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                    <span class="text-zinc-400">${MEAL_LABELS[i] || 'Meal ' + (i+1)}</span>
+                    <span class="font-mono" style="color:${MEAL_COLORS[i]}">${perMeal}g</span>
+                </div>
+                <div class="prog-track">
+                    <div class="prog-fill"
+                         style="width:${Math.min(100, Math.round((perMeal / rdaMax) * 100 * mealsPerDay))}%;
+                                background:${MEAL_COLORS[i]};"></div>
+                </div>
+            </div>
+        `).join('');
+
+    /* LBM card */
+    const lbmCard = document.getElementById('lbmCard');
+    if (useLBM && lbmKg) {
+        lbmCard.classList.remove('hidden');
+        document.getElementById('lbmTotal').textContent = Math.round(weightKg) + ' kg';
+        document.getElementById('lbmValue').textContent = Math.round(lbmKg) + ' kg';
+    } else {
+        lbmCard.classList.add('hidden');
+    }
+
+    /* Tips */
+    const tips = [
+        `Aim for ${perMeal}g of protein at each of your ${mealsPerDay} meals — spread evenly through the day.`,
+        `On injection days, appetite drops sharply — prep Greek yogurt, cottage cheese or shakes in advance.`,
+        parseFloat(dose) >= 10
+            ? `At ${dose}mg your appetite is significantly reduced. A protein shake (30–40g) can fill gaps without volume.`
+            : `At ${dose}mg, stay consistent — missing protein meals is the #1 muscle-loss mistake on Zepbound.`,
+        `Prioritise leucine-rich foods (chicken, eggs, whey) — they trigger muscle protein synthesis most effectively.`,
+        `Target ~${Math.round(bodyMassKg * 0.033)}L of water daily — higher protein intake increases hydration needs.`,
+    ];
+    document.getElementById('tipsList').innerHTML =
+        tips.map(t => `<li class="flex items-start gap-2"><span class="text-emerald-500 mt-0.5 flex-shrink-0">→</span><span>${t}</span></li>`).join('');
+
+    /* Charts */
+    renderMealChart(daily);
+    renderComparisonChart(daily, rdaMin, rdaMax);
+
+    /* Save for copy */
+    lastResult = { daily, perMeal, mealsPerDay, bodyMassKg, lbmKg, useLBM, dose, rdaMin, weightKg };
+
+    /* Show results */
+    const sec = document.getElementById('resultsSection');
+    if (sec.classList.contains('hidden')) {
+        sec.classList.remove('hidden');
+        setTimeout(() => sec.scrollIntoView({ behavior:'smooth', block:'start' }), 80);
+    }
+}
+
+/* ─── Charts ─────────────────────────────────────── */
+const DK = { grid:'#27272a', tick:'#71717a' };
+
+function renderMealChart(daily) {
+    if (mealInst) mealInst.destroy();
+    const perMeal = Math.round(daily / mealsPerDay);
+    const labels  = MEAL_LABELS.slice(0, mealsPerDay);
+    mealInst = new Chart(document.getElementById('mealChart'), {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                data: Array(mealsPerDay).fill(perMeal),
+                backgroundColor: MEAL_COLORS.slice(0, mealsPerDay),
+                borderRadius: 10,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ` ${ctx.parsed.y}g` } } },
+            scales: {
+                y: { beginAtZero:true, grid:{color:DK.grid}, ticks:{color:DK.tick, font:{size:10}, callback: v => v+'g'} },
+                x: { grid:{display:false}, ticks:{color:DK.tick, font:{size:10}} }
+            }
+        }
+    });
+}
+
+function renderComparisonChart(daily, rdaMin, rdaMax) {
+    if (compInst) compInst.destroy();
+    const moderate = Math.round((rdaMin + rdaMax) / 2);
+    compInst = new Chart(document.getElementById('comparisonChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Your Target','RDA Min','Moderate','Max (Athlete)'],
+            datasets: [{
+                data: [daily, rdaMin, moderate, rdaMax],
+                backgroundColor: ['#10b981','#52525b','#d97706','#3b82f6'],
+                borderRadius: 10,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ` ${ctx.parsed.x}g/day` } } },
+            scales: {
+                x: { beginAtZero:true, grid:{color:DK.grid}, ticks:{color:DK.tick, font:{size:10}, callback: v => v+'g'} },
+                y: { grid:{display:false}, ticks:{color:DK.tick, font:{size:10}} }
+            }
+        }
+    });
+}
+
+/* ─── Social buttons ────────────────────────────── */
+function toggleLike() {
+    if (liked) { liked = false; likeCount--; }
+    else {
+        if (disliked) { disliked = false; dislikeCount--; updateDislikeBtn(); }
+        liked = true; likeCount++;
+    }
+    updateLikeBtn();
+}
+function toggleDislike() {
+    if (disliked) { disliked = false; dislikeCount--; }
+    else {
+        if (liked) { liked = false; likeCount--; updateLikeBtn(); }
+        disliked = true; dislikeCount++;
+    }
+    updateDislikeBtn();
+}
+function updateLikeBtn() {
+    const btn = document.getElementById('likeBtn');
+    document.getElementById('likeCount').textContent = likeCount;
+    btn.classList.toggle('liked', liked);
+}
+function updateDislikeBtn() {
+    const btn = document.getElementById('dislikeBtn');
+    document.getElementById('dislikeCount').textContent = dislikeCount;
+    btn.classList.toggle('disliked', disliked);
+}
+
+function shareCalc() {
+    const shareData = { title:'Zepbound Protein Calculator', text:'Muscle-preserving protein targets for tirzepatide users', url: window.location.href };
+    if (navigator.share) {
+        navigator.share(shareData).catch(() => copyToClipboard(window.location.href, 'Link copied!'));
+    } else {
+        copyToClipboard(window.location.href, 'Link copied!');
+    }
+}
+
+function openEmbed() {
+    const code = `<iframe src="${window.location.href}" width="100%" height="960" style="border:none;border-radius:20px;" loading="lazy" title="Zepbound Protein Calculator"></iframe>`;
+    document.getElementById('embedCode').textContent = code;
+    document.getElementById('embedModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+function closeEmbed() {
+    document.getElementById('embedModal').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+function copyEmbed() {
+    const code = document.getElementById('embedCode').textContent;
+    copyToClipboard(code, 'Embed code copied!', 'copyEmbedBtn');
+}
+
+/* ─── Copy helpers ───────────────────────────────── */
+function copyToClipboard(text, successMsg, btnId) {
+    navigator.clipboard.writeText(text).then(() => {
+        if (btnId) {
+            const btn = document.getElementById(btnId);
+            const orig = btn.textContent;
+            btn.textContent = '✅ ' + successMsg;
+            setTimeout(() => { btn.textContent = orig; }, 2000);
+        } else {
+            const btn = document.getElementById('copyBtn');
+            if (!btn) return;
+            // Show toast inline
+            showToast(successMsg);
+        }
+    }).catch(() => {
+        // Fallback
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg || 'Copied!');
+    });
+}
+
+function showToast(msg) {
+    const t = document.createElement('div');
+    t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl z-50 no-print';
+    t.textContent = '✅ ' + msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+}
+
+function copyResults() {
+    if (!lastResult) { showToast('Calculate first!'); return; }
+    const r = lastResult;
+    const text = [
+        '💪 Zepbound Protein Results • USA 2026',
+        `Body Mass : ${Math.round(r.bodyMassKg)} kg ${r.useLBM ? '(LBM)' : '(total)'}`,
+        `Dose      : ${r.dose} mg/week`,
+        '──────────────────────────────────',
+        `Daily     : ${r.daily}g`,
+        `Per Meal  : ${r.perMeal}g (${r.mealsPerDay} meals)`,
+        `RDA Min   : ${r.rdaMin}g`,
+        `vs RDA    : +${Math.round(((r.daily-r.rdaMin)/r.rdaMin)*100)}%`,
+        '──────────────────────────────────',
+        'Informational only. Consult your doctor.',
+    ].join('\n');
+
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        const orig = btn.innerHTML;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Copied!`;
+        btn.classList.add('bg-emerald-900/50','border-emerald-400','text-emerald-300');
+        setTimeout(() => {
+            btn.innerHTML = orig;
+            btn.classList.remove('bg-emerald-900/50','border-emerald-400','text-emerald-300');
+        }, 2500);
+    }).catch(() => showToast('Copy failed'));
+}
+
+/* ─── Reset ──────────────────────────────────────── */
+function resetForm() {
+    document.getElementById('weight').value      = '180';
+    document.getElementById('weightUnit').value  = 'lb';
+    document.getElementById('height').value      = '70';
+    document.getElementById('heightUnit').value  = 'in';
+    document.getElementById('gender').value      = 'female';
+    document.getElementById('goal').value        = '1.6';
+    document.getElementById('dose').value        = '5';
+    document.getElementById('slider').value      = '1.0';
+    document.getElementById('sliderValue').textContent = '1.00×';
+    document.getElementById('lbm').checked       = false;
+
+    document.querySelectorAll('.app-input').forEach(el => el.classList.remove('error'));
+    document.querySelectorAll('.err-msg').forEach(el => el.classList.remove('show'));
+
+    onGoalChange();
+    onDoseChange();
+    setMeals(4);
+
+    document.getElementById('resultsSection').classList.add('hidden');
+    if (mealInst) { mealInst.destroy(); mealInst = null; }
+    if (compInst) { compInst.destroy(); compInst = null; }
+    lastResult = null;
+
+    window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* ─── Init ───────────────────────────────────────── */
+window.addEventListener('DOMContentLoaded', () => {
+    onGoalChange();
+    onDoseChange();
+
+    document.querySelectorAll('select, input[type="number"]').forEach(el => {
+        el.addEventListener('change', triggerAuto);
+        el.addEventListener('input',  triggerAuto);
+    });
+});
+</script>
+</body>
+</html>
